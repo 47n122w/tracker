@@ -1,0 +1,62 @@
+# Tracker
+
+Single-user personal habit tracking web app with a Python/SQLite3 backend (designed to run behind nginx at `/tracker`) and a no-build, mobile-first static frontend using Chart.js.
+
+## Features
+
+- **Dynamic habits:** Positive habits (meet or exceed a daily target) and negative habits (stay at or under a daily limit), with decimal increment support (e.g., `0.5`, `10`, `500`).
+- **Target history:** Every change to a habit's daily target is recorded in `habit_target_history` so 6-month graphs display accurate historical target lines.
+- **Archive & restore:** Removing a habit archives it while preserving its entire history so it can be restarted anytime.
+- **Three mobile-first tabs:**
+  1. **Data Entry (default):** Date selector (defaults to today), today's total, trailing 7-day total, validated incremental input (negatives allowed to undo), live new total preview, Submit & Clear buttons.
+  2. **Data Display:** Last 8 days status grid (green/yellow/red), trailing 7-day daily recommendations (accounting for today's logged values and clamped to min/max), and 6-month Chart.js graphs with colored daily dots, rolling trailing 14-day mean, ±0.5 SD band, and historical target line.
+  3. **Configuration:** Add, edit, archive, and restore habits.
+
+## Quick Start
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+
+# Start as a background setsid process (default: http://127.0.0.1:8080/tracker/)
+./scripts/start.sh
+
+# Stop / Restart
+./scripts/stop.sh
+./scripts/restart.sh
+```
+
+## CLI Flags & Environment Overrides
+
+Run directly for debugging:
+
+```bash
+.venv/bin/python3 backend/app.py \
+  --db /path/to/tracker.db \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --log-dir /path/to/logs \
+  --log-level INFO \
+  --url-prefix /tracker
+```
+
+`scripts/start.sh` reads optional environment overrides:
+`TRACKER_DB`, `TRACKER_HOST`, `TRACKER_PORT`, `TRACKER_LOG_DIR`, `TRACKER_LOG_LEVEL`, `TRACKER_URL_PREFIX`, `TRACKER_PID_FILE`.
+
+## nginx Reverse Proxy Example
+
+```nginx
+location /tracker/ {
+    proxy_pass http://127.0.0.1:8080/tracker/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+## Running Tests
+
+```bash
+.venv/bin/python3 -m unittest discover -s tests -v
+```

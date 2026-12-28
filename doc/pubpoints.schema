@@ -1,0 +1,98 @@
+-- single-row table containing current balances
+create table if not exists status (
+    id integer primary key autoincrement,
+    walk integer,
+    exercise integer,
+    read integer,
+    language integer,
+    points float,         -- must be multiple of 1/2
+    updated integer       -- unixepoch
+);
+
+-- The config table tracks changes to configuration.
+-- This permits historical analysis of performance vs. goals
+create table if not exists config (
+    update_time integer not null,          -- unixepoch
+    target_points_per_week integer default 0,
+    walk integer default 6000,
+    exercise integer default 12,
+    read integer default 60,
+    language integer default 60
+);
+
+create view if not exists view_status (
+    id, walk, exercise, read, language, points, updated)
+    as select
+      s.id, s.walk, s.exercise, s.read, s.language, s.points,
+      datetime(s.updated, 'unixepoch', 'localtime') as updated
+    from status s
+;
+
+create table if not exists transactions (
+    id integer primary key autoincrement,
+    update_time integer,        -- unixepoch
+    operation text,             -- add, update, or take
+    walk integer default 0,
+    exercise integer default 0,
+    read integer default 0,
+    language integer default 0,
+    points_taken float default 0
+);
+
+create view if not exists view_transactions (
+    id, update_time, operation, walk, exercise, read, language, points_taken, raw_update_time,
+      update_week, update_day_of_week, update_year)
+    as select
+      t.id, datetime(t.update_time, 'unixepoch', 'localtime') as update_time,
+      t.operation, t.walk, t.exercise, t.read, t.language, t.points_taken,
+      t.update_time,
+      cast(strftime('%W', datetime(t.update_time, 'unixepoch', 'localtime')) as integer),
+      cast(strftime('%w', datetime(t.update_time, 'unixepoch', 'localtime')) as integer),
+      cast(strftime('%Y', datetime(t.update_time, 'unixepoch', 'localtime')) as integer)
+    from transactions t
+;
+
+create view if not exists view_adds_by_day (
+    add_date, walk, exercise, read, language, points_taken, update_day_of_week)
+    as select
+    substr(vt.update_time, 0, 11), vt.walk, vt.exercise, vt.read, vt.language, vt.points_taken,
+    vt.update_day_of_week
+    from view_transactions vt where vt.operation = 'add' or vt.operation = 'take'
+;
+
+create view if not exists view_sum_by_day (
+    add_date, operation, walk, exercise, read, language, points_taken, update_day_of_week)
+    as select
+      va.add_date, 'add', sum(va.walk), sum(va.exercise),
+      sum(va.read), sum(va.language), sum(va.points_taken),
+      va.update_day_of_week
+    from view_adds_by_day va group by va.add_date order by va.add_date
+;
+
+create view if not exists view_sum_by_week (
+    year, week_number, week_start_day, walk, exercise, read, language, points_taken)
+    as select
+      cast(vt.update_year as integer), cast(vt.update_week as integer), min(vt.update_time),
+      sum(vt.walk), sum(vt.exercise), sum(vt.read), sum(vt.language),
+      sum(vt.points_taken)
+    from view_transactions vt
+      where vt.operation = 'add' or vt.operation = 'take'
+      group by 1,2;
+
+create view if not exists view_balances (
+    balance_time, balance_date, walk, exercise, read, language, points_taken)
+    as select
+      t.update_time, substr(datetime(t.update_time, 'unixepoch', 'localtime'), 0, 11),
+      t.walk, t.exercise, t.read, t.language, t.points_taken
+    from transactions t where t.operation = 'balance'
+;
+
+create view if not exists view_balances_by_day (
+    balance_date, operation, walk, exercise, read, language, points_taken)
+    as select
+      balance_date, 'balance', walk, exercise, read, language, points_taken
+    from view_balances where balance_time in (
+      select
+        max(balance_time) from view_balances group by balance_date
+    )
+;

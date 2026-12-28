@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Tracker</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="./vendor/chart.umd.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Tracker</h1>
+      </div>
+      <nav class="tab-nav" role="tablist" aria-label="Tracker sections">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="entry" id="tab-btn-entry">
+          Entry
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="display" id="tab-btn-display">
+          Display
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="config" id="tab-btn-config">
+          Config
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <section id="tab-entry" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-entry">
+      <div class="panel-header">
+        <div>
+          <h2>Log Progress</h2>
+          <p class="subtitle" id="entry-subtitle">Enter increments (negative values undo mistakes).</p>
+        </div>
+        <label class="date-control">
+          <span class="sr-only">Entry date</span>
+          <input type="date" id="entry-date" />
+        </label>
+      </div>
+      <div id="entry-past-banner" class="banner banner-info" hidden></div>
+      <div id="entry-list" class="card-stack"></div>
+      <div id="entry-empty" class="empty-state" hidden>
+        <p>No active habits yet.</p>
+        <button type="button" class="btn btn-primary" id="entry-go-config">Add your first habit</button>
+      </div>
+      <div class="action-bar" id="entry-action-bar">
+        <button type="button" class="btn btn-secondary" id="entry-clear-btn">Clear</button>
+        <button type="button" class="btn btn-primary" id="entry-submit-btn">Submit Changes</button>
+      </div>
+    </section>
+
+    <section id="tab-display" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-display" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Overview &amp; Trends</h2>
+          <p class="subtitle">Last 8 days, today's targets, and 6-month history.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="display-refresh-btn">Refresh</button>
+      </div>
+
+      <article class="card section-card">
+        <div class="card-title-row">
+          <h3>Last 8 Days</h3>
+          <div class="legend-inline">
+            <span class="legend-dot status-green"></span>Met
+            <span class="legend-dot status-yellow"></span>Close
+            <span class="legend-dot status-red"></span>Missed
+          </div>
+        </div>
+        <div id="grid-container" class="grid-scroll"></div>
+      </article>
+
+      <article class="card section-card">
+        <div class="card-title-row">
+          <h3>Today's Recommendations</h3>
+          <span class="muted-label">Trailing 7 days</span>
+        </div>
+        <div id="recommendations-list" class="rec-list"></div>
+      </article>
+
+      <div class="charts-heading">
+        <h3>6-Month History</h3>
+        <div class="chart-key">
+          <span><i class="key-dot"></i>Daily</span>
+          <span><i class="key-line key-mean"></i>14-day mean</span>
+          <span><i class="key-band"></i>±0.5 SD</span>
+          <span><i class="key-line key-target"></i>Target</span>
+        </div>
+      </div>
+      <div id="charts-container" class="charts-stack"></div>
+      <div id="display-empty" class="empty-state" hidden>
+        <p>No active habits to display yet.</p>
+      </div>
+    </section>
+
+    <section id="tab-config" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-config" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Configuration</h2>
+          <p class="subtitle">Manage active habits or restore archived ones.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="config-add-btn">+ New Habit</button>
+      </div>
+
+      <div id="config-form-card" class="card form-card" hidden>
+        <div class="card-title-row">
+          <h3 id="config-form-title">Add Habit</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="config-cancel-btn">Cancel</button>
+        </div>
+        <form id="habit-form" novalidate>
+          <input type="hidden" id="habit-id" />
+          <div class="form-grid">
+            <label class="field">
+              <span>Habit Name</span>
+              <input type="text" id="habit-name" placeholder="e.g. Walk, Read, Calories" required />
+            </label>
+            <label class="field">
+              <span>Type</span>
+              <select id="habit-type">
+                <option value="positive">Positive (at least target)</option>
+                <option value="negative">Negative (at most target)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Unit of Measure</span>
+              <input type="text" id="habit-unit" placeholder="e.g. steps, minutes, kcal" required />
+            </label>
+            <label class="field">
+              <span>Daily Target</span>
+              <input type="number" id="habit-target" step="any" min="0" inputmode="decimal" placeholder="e.g. 6000" required />
+            </label>
+            <label class="field">
+              <span>Allowed Increment</span>
+              <input type="number" id="habit-increment" step="any" min="0.0001" inputmode="decimal" placeholder="e.g. 500 or 0.5" required />
+            </label>
+            <label class="field" id="habit-min-field">
+              <span>Min Daily Rec.</span>
+              <input type="number" id="habit-min-rec" step="any" min="0" inputmode="decimal" placeholder="e.g. 2000" required />
+            </label>
+            <label class="field">
+              <span>Max Daily Rec.</span>
+              <input type="number" id="habit-max-rec" step="any" min="0" inputmode="decimal" placeholder="e.g. 12000" required />
+            </label>
+          </div>
+          <p class="form-hint" id="habit-type-hint">
+            Positive habits track meeting or exceeding your target. Updating the target preserves historical target lines.
+          </p>
+          <div id="config-form-error" class="inline-error" hidden></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="config-reset-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="config-save-btn">Save Habit</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="config-active-list" class="card-stack"></div>
+      <div id="config-empty" class="empty-state" hidden>
+        <p>No active habits configured yet. Tap <strong>+ New Habit</strong> to create one.</p>
+      </div>
+
+      <details id="archived-section" class="archived-details" hidden>
+        <summary>Archived Habits (<span id="archived-count">0</span>)</summary>
+        <div id="config-archived-list" class="card-stack archived-list"></div>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

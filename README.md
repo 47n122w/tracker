@@ -55,6 +55,27 @@ location /tracker/ {
 }
 ```
 
+## Importing Legacy Data (`pubpoints.schema`)
+
+Preview what will be imported (no changes written):
+
+```bash
+.venv/bin/python3 scripts/import_pubpoints.py \
+  --source /path/to/pubpoints.db \
+  --target data/tracker.db \
+  --dry-run
+```
+
+Run the import:
+
+```bash
+.venv/bin/python3 scripts/import_pubpoints.py \
+  --source /path/to/pubpoints.db \
+  --target data/tracker.db
+```
+
+Pass `--replace` only if you want to overwrite previously imported entries and target history for the 5 legacy habits (`walk`, `exercise`, `read`, `language`, `points_taken`). You can adjust targets, increments, units, and min/max recommendation values anytime in the **Config** tab afterward.
+
 ## Running Tests
 
 ```bash

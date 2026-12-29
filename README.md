@@ -76,6 +76,25 @@ Run the import:
 
 Pass `--replace` only if you want to overwrite previously imported entries and target history for the 5 legacy habits (`walk`, `exercise`, `read`, `language`, `points_taken`). You can adjust targets, increments, units, and min/max recommendation values anytime in the **Config** tab afterward.
 
+## Exporting Back to Legacy Format (`pubpoints.schema`)
+
+As a safety net if you ever need to revert to the original `pubpoints` app, export `tracker.db` back into a `pubpoints.schema` SQLite3 database:
+
+```bash
+# Preview first (no changes written)
+.venv/bin/python3 scripts/export_pubpoints.py \
+  --source data/tracker.db \
+  --target /path/to/pubpoints_backup.db \
+  --dry-run
+
+# Run the export
+.venv/bin/python3 scripts/export_pubpoints.py \
+  --source data/tracker.db \
+  --target /path/to/pubpoints_backup.db
+```
+
+Only the 5 legacy habits (`walk`, `exercise`, `read`, `language`, `points_taken`) fit in `pubpoints.schema`; any custom habits are skipped and listed in the summary. Pass `--replace` to overwrite an existing non-empty target database.
+
 ## Running Tests
 
 ```bash

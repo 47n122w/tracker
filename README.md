@@ -15,8 +15,8 @@ Single-user personal habit tracking web app with a Python/SQLite3 backend (desig
 ## Quick Start
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
+# Create .venv and install Python backend dependencies (Flask)
+./scripts/install_deps.sh
 
 # Start as a background setsid process (default: http://127.0.0.1:8080/tracker/)
 ./scripts/start.sh

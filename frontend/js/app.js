@@ -15,6 +15,28 @@ function showToast(message, kind = "info") {
   }, 3200);
 }
 
+const themeToggleBtn = document.getElementById("theme-toggle");
+const themeToggleIcon = themeToggleBtn ? themeToggleBtn.querySelector(".theme-toggle-icon") : null;
+const themeToggleLabel = themeToggleBtn ? themeToggleBtn.querySelector(".theme-toggle-label") : null;
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+function syncThemeUI(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.dataset.theme = theme;
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute("content", isDark ? "#171e26" : "#ffffff");
+  }
+  if (themeToggleIcon) themeToggleIcon.textContent = isDark ? "☀️" : "🌙";
+  if (themeToggleLabel) themeToggleLabel.textContent = isDark ? "Light" : "Dark";
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    themeToggleBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  }
+}
+
+const initialTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+syncThemeUI(initialTheme);
+
 const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
 const tabPanels = {
   entry: document.getElementById("tab-entry"),
@@ -72,6 +94,19 @@ function switchTab(name) {
 
 for (const btn of tabButtons) {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+}
+
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    syncThemeUI(nextTheme);
+    try {
+      localStorage.setItem("tracker-theme", nextTheme);
+    } catch (_err) {
+      // Ignore storage errors (e.g. private browsing restrictions).
+    }
+    displayTab.updateTheme();
+  });
 }
 
 // Initial load: Data Entry tab is default per specification.

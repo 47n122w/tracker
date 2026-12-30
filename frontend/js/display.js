@@ -7,6 +7,21 @@ const STATUS_HEX = {
   red: "#d44747",
 };
 
+function getChartColors() {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+  return {
+    green: read("--green", STATUS_HEX.green),
+    yellow: read("--yellow", STATUS_HEX.yellow),
+    red: read("--red", STATUS_HEX.red),
+    mean: read("--chart-mean", "#3b556e"),
+    band: read("--chart-band", "rgba(59, 85, 110, 0.16)"),
+    target: read("--chart-target", "#0e6f7a"),
+    textMuted: read("--text-muted", "#5b6878"),
+    grid: read("--chart-grid", "rgba(23, 33, 43, 0.06)"),
+  };
+}
+
 export function createDisplayTab({ showToast }) {
   const refreshBtn = document.getElementById("display-refresh-btn");
   const gridContainer = document.getElementById("grid-container");
@@ -140,6 +155,8 @@ export function createDisplayTab({ showToast }) {
       return;
     }
 
+    const colors = getChartColors();
+
     for (const item of seriesList) {
       const { habit, points } = item;
       const card = document.createElement("article");
@@ -158,7 +175,7 @@ export function createDisplayTab({ showToast }) {
       const canvas = card.querySelector("canvas");
       const labels = points.map((p) => p.date);
       const values = points.map((p) => p.value);
-      const dotColors = points.map((p) => STATUS_HEX[p.status] || "#1e9e62");
+      const dotColors = points.map((p) => STATUS_HEX[p.status] || colors.green);
       const means = points.map((p) => p.rolling_mean);
       const sdLow = points.map((p) => p.rolling_sd_low);
       const sdHigh = points.map((p) => p.rolling_sd_high);
@@ -184,7 +201,7 @@ export function createDisplayTab({ showToast }) {
               label: "±0.5 SD band",
               data: sdHigh,
               borderColor: "transparent",
-              backgroundColor: "rgba(59, 85, 110, 0.16)",
+              backgroundColor: colors.band,
               fill: "-1",
               pointRadius: 0,
               pointHoverRadius: 0,
@@ -195,7 +212,7 @@ export function createDisplayTab({ showToast }) {
             {
               label: "14-day mean",
               data: means,
-              borderColor: "#3b556e",
+              borderColor: colors.mean,
               borderWidth: 1.5,
               pointRadius: 0,
               pointHoverRadius: 3,
@@ -206,7 +223,7 @@ export function createDisplayTab({ showToast }) {
             {
               label: "Target",
               data: targets,
-              borderColor: "#0e6f7a",
+              borderColor: colors.target,
               borderWidth: 1.4,
               borderDash: [5, 4],
               stepped: true,
@@ -265,7 +282,7 @@ export function createDisplayTab({ showToast }) {
             x: {
               ticks: {
                 maxTicksLimit: 7,
-                color: "#5b6878",
+                color: colors.textMuted,
                 font: { size: 11 },
                 callback(val) {
                   const label = this.getLabelForValue(val);
@@ -279,12 +296,12 @@ export function createDisplayTab({ showToast }) {
             y: {
               beginAtZero: true,
               ticks: {
-                color: "#5b6878",
+                color: colors.textMuted,
                 font: { size: 11 },
                 maxTicksLimit: 6,
               },
               grid: {
-                color: "rgba(23, 33, 43, 0.06)",
+                color: colors.grid,
               },
             },
           },
@@ -292,6 +309,30 @@ export function createDisplayTab({ showToast }) {
       });
 
       chartInstances.push(chart);
+    }
+  }
+
+  function updateTheme() {
+    if (chartInstances.length === 0) return;
+    const colors = getChartColors();
+    for (const chart of chartInstances) {
+      if (chart.data.datasets[1]) {
+        chart.data.datasets[1].backgroundColor = colors.band;
+      }
+      if (chart.data.datasets[2]) {
+        chart.data.datasets[2].borderColor = colors.mean;
+      }
+      if (chart.data.datasets[3]) {
+        chart.data.datasets[3].borderColor = colors.target;
+      }
+      if (chart.options.scales && chart.options.scales.x && chart.options.scales.x.ticks) {
+        chart.options.scales.x.ticks.color = colors.textMuted;
+      }
+      if (chart.options.scales && chart.options.scales.y) {
+        if (chart.options.scales.y.ticks) chart.options.scales.y.ticks.color = colors.textMuted;
+        if (chart.options.scales.y.grid) chart.options.scales.y.grid.color = colors.grid;
+      }
+      chart.update("none");
     }
   }
 
@@ -321,5 +362,5 @@ export function createDisplayTab({ showToast }) {
 
   refreshBtn.addEventListener("click", load);
 
-  return { load };
+  return { load, updateTheme };
 }
